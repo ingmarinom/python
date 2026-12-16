@@ -1,64 +1,85 @@
-# SIAM5 — Guion de narración (vídeo de 1:31)
+# SIAM5 — Guion de narración para la Junta Directiva (vídeo de 2:03)
 
-**Tono:** cercano, seguro y orgulloso. Ritmo pausado (unas 2,5 palabras por segundo).
-Haga una pausa breve en cada `/`. Los tiempos coinciden con el vídeo; si termina antes, deje silencio: la imagen sigue.
+**Tono:** cercano, seguro y con orgullo institucional; se habla de beneficios, no de tecnología.
+**Ritmo:** pausado (unas 2,5 palabras por segundo). Haga una pausa breve en cada `/`.
+Los tiempos coinciden con el vídeo. Si termina una frase antes, deje silencio: la imagen sigue.
 
 ---
 
-### 0:00 – 0:07 · Apertura
-**En pantalla:** "SIAM5 — La nueva generación del sistema de Emvarias"
+### 0:00 – 0:08 · Portada
+**En pantalla:** logo SIAM5 · "Sistema Integrado de Aseo para Medellín y sus Cinco Corregimientos"
 
-> Esto es SIAM5. / La nueva generación del sistema que acompaña la operación de Emvarias.
+> Hace sesenta años, Emvarias cuida de Medellín. / Hoy, ese compromiso tiene una nueva aliada: / SIAM5.
 
-### 0:07 – 0:19 · Nuestro compromiso
-**En pantalla:** "Cuidar la ciudad es un compromiso social" · Ambiente sano · Servicio confiable · Gestión transparente
+### 0:08 – 0:23 · Nuestro compromiso
+**En pantalla:** logo 60 años · Medellín y sus 5 corregimientos · Un ambiente más sano · Un servicio confiable
 
-> En Emvarias y en el Grupo EPM, cuidar la ciudad es un compromiso social: / un ambiente más sano, / un servicio confiable / y una gestión transparente para todas las personas.
+> Nuestro compromiso social con Medellín y sus cinco corregimientos es claro: / una ciudad limpia, / un ambiente sano / y un servicio en el que la gente pueda confiar. / Para cumplirlo, necesitamos ver la operación completa.
 
-### 0:19 – 0:28 · El reto
-**En pantalla:** Sistema anterior "al límite" → SIAM5
+### 0:23 – 0:34 · Qué es SIAM5
+**En pantalla:** Conectar · Controlar · Decidir + pantalla de cumplimiento de ruta
 
-> Para cumplir ese compromiso, la tecnología también debía evolucionar. / Nuestro sistema anterior había llegado a su límite.
+> SIAM5 es la plataforma que conecta, controla y transforma la operación de aseo. / Pasamos de registrar lo que ocurre, / a comprenderlo y gestionarlo.
 
-### 0:28 – 0:42 · La solución
-**En pantalla:** Interfaz · Servicios · Seguridad · Calidad
+### 0:34 – 0:41 · En acción 1/4: Flota
+**En pantalla:** mapa con vehículos y alertas
 
-> Por eso construimos SIAM5 sobre una arquitectura moderna: / una interfaz en React y TypeScript, / servicios en Node, / seguridad con permisos por rol / y pruebas automáticas en cada módulo.
+> Vemos cada vehículo en el mapa, en vivo, / con sus alertas.
 
-### 0:42 – 0:53 · Cómo lo hicimos
-**En pantalla:** Módulos que pasan de "Legado" a "SIAM5"
+### 0:41 – 0:47 · En acción 2/4: Despachos
+**En pantalla:** control del despacho vehicular
 
-> Migramos módulo a módulo, / garantizando que cada pantalla haga exactamente lo mismo que antes, / sin poner en riesgo la operación diaria.
+> Controlamos los despachos, / llamados y salidas de cada base.
 
-### 0:53 – 1:04 · El resultado
-**En pantalla:** "Más rápido. Más seguro. Más fácil." + tablero
+### 0:47 – 0:56 · En acción 3/4: Centro de control
+**En pantalla:** centro de control vehicular
 
-> El resultado: / un sistema más rápido, más seguro y más fácil de usar, / con información confiable para tomar mejores decisiones.
+> Un centro de control muestra de un vistazo / qué está operando, / qué está en taller / y qué requiere atención.
 
-### 1:04 – 1:21 · Tecnología con propósito
-**En pantalla:** Eficiencia → Cuidado de los recursos públicos · Trazabilidad → Transparencia · Información confiable → Mejor servicio de aseo · Datos para decidir → Protección del medio ambiente
+### 0:56 – 1:03 · En acción 4/4: Pesajes
+**En pantalla:** toneladas dispuestas por año
 
-> Y cada línea de código responde a nuestro propósito: / eficiencia que cuida los recursos públicos, / trazabilidad que fortalece la transparencia, / información confiable para prestar un mejor servicio de aseo / y datos que nos ayudan a proteger el medio ambiente.
+> Y sabemos cuántas toneladas se disponen cada mes, / frente a la meta.
 
-### 1:21 – 1:31 · Cierre
-**En pantalla:** "SIAM5 — Tecnología con propósito" · Emvarias · Grupo EPM
+### 1:03 – 1:13 · Integración
+**En pantalla:** SIAM5 en el centro conectando Flota, Bases, Despachos y Pesajes
 
-> SIAM5. / Tecnología con propósito. / Emvarias, Grupo EPM: / comprometidos con la ciudad.
+> Todo en una sola plataforma. / Porque el valor no está en acumular datos, / sino en relacionarlos para entender lo que sucede.
+
+### 1:13 – 1:24 · Autonomía
+**En pantalla:** Modelo contratado → Capacidad SIAM5
+
+> Y es una plataforma propia: / Emvarias decide cómo evoluciona, / prioriza las mejoras que necesita / y hace un mejor uso de los recursos.
+
+### 1:24 – 1:43 · Alineado con el compromiso social
+**En pantalla:** Flota visible → Servicio más oportuno · Trazabilidad → Transparencia · Control de pesajes → Cuidado del medio ambiente · Plataforma propia → Cuidado de los recursos públicos
+
+> SIAM5 está alineado con el compromiso social de Emvarias y del Grupo EPM: / una flota visible es un servicio más oportuno para la ciudadanía; / la trazabilidad es transparencia; / controlar lo que se dispone es cuidar el medio ambiente; / y una plataforma propia es cuidar los recursos públicos.
+
+### 1:43 – 1:52 · Visión estratégica
+**En pantalla:** Autonomía · Integración · Trazabilidad · Inteligencia · Escalabilidad · "SIAM5 a partir del 1 de enero de 2027"
+
+> Nuestro objetivo: / que desde el primero de enero de 2027, / SIAM5 fortalezca la operación institucional de Emvarias.
+
+### 1:52 – 2:03 · Cierre
+**En pantalla:** "La operación de hoy, preparada para la ciudad de mañana" → ¡Gracias!
+
+> SIAM5: / la operación de hoy, preparada para la ciudad de mañana. / Emvarias, Grupo EPM. / Sesenta años: / un camino hacia la sostenibilidad.
 
 ---
 
 ## Cómo unir su voz al vídeo
 
-**Opción A — Me lo envía y yo lo uno.** Grábese leyendo el guion (nota de voz del celular, mp3, m4a o wav) mientras ve el vídeo, súbalo a esta conversación y le devuelvo `siam5_promo_final.mp4`.
+**Opción A — Me lo envía y yo lo uno.** Grábese leyendo el guion (nota de voz del celular, mp3, m4a o wav), en un solo archivo o uno por escena, súbalo a esta conversación y le devuelvo `siam5_promo_final.mp4` con el volumen ajustado y sincronizado.
 
-**Opción B — Usted mismo, sin programas técnicos.** En CapCut, Clipchamp (viene en Windows) o iMovie: importe el vídeo y su audio, póngalos en la línea de tiempo empezando en 0:00 y exporte en 1080p.
+**Opción B — Usted mismo.** En CapCut, Clipchamp o iMovie: importe el vídeo y su audio, póngalos desde 0:00 y exporte en 1080p.
 
-**Opción C — Con ffmpeg:** `./unir_audio.sh mi_voz.m4a` (normaliza el volumen y genera `siam5_promo_final.mp4`).
+**Opción C — Con ffmpeg:** `./unir_audio.sh mi_voz.m4a`
 
 **Consejos de grabación:** lugar silencioso, celular a un palmo de la boca, y grabe con el vídeo reproduciéndose en silencio para seguir los tiempos.
 
-## Logos y colores corporativos
+## Identidad visual
 
-- Logos en `logos/emvarias.png` y `logos/epm.png` (el de EPM se convirtió a fondo transparente). Se muestran sobre un panel blanco en la apertura, en la esquina superior derecha de cada escena y en el cierre.
-- Paleta tomada de los logos: verde EPM `#007A33`, verde lima Emvarias `#94D60A` y naranja Emvarias `#EB7B20`. Para ajustarla al manual de marca:
-  `COLOR_PRIMARIO="#XXXXXX" COLOR_SECUNDARIO="#XXXXXX" COLOR_ACENTO="#XXXXXX" python3 generar_video.py`
+- **Logos:** SIAM5 (`assets/siam5_logo.png`), Emvarias 60 años (`assets/emvarias_60_anios.png`); la portada y el cierre usan los fondos de la presentación a la Junta.
+- **Colores:** títulos `#B24910`, textos `#666666` en negrita, naranja `#EE7402` con tonos `#FD9333`, `#FDAB5D`, `#FEC28B`, `#FEDA88`; verde `#7AD400` y verde oscuro `#436100`; gris `#929292`.
+- **Capturas:** del aplicativo con datos de demostración y nombres difuminados (`assets/capturas/`).

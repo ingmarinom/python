@@ -1,59 +1,31 @@
-"""Genera el video promocional de SIAM5 (sin audio) con PIL + ffmpeg.
+"""Video promocional de SIAM5 para la Junta Directiva (sin audio).
 
 Uso:  python3 generar_video.py   -> crea siam5_promo_sin_audio.mp4
+Recursos en assets/ (logos, fondos de la presentación y capturas del aplicativo).
 """
 import math
+import os
 import subprocess
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS = 1920, 1080, 30
-OUT = "siam5_promo_sin_audio.mp4"
-
-import os
-
-# ---- COLORES CORPORATIVOS (ajustar con los HEX del manual de marca) ----
-def hexrgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-VERDE = hexrgb(os.environ.get("COLOR_PRIMARIO", "#007A33"))    # verde EPM
-LIMA = hexrgb(os.environ.get("COLOR_SECUNDARIO", "#94D60A"))   # verde lima Emvarias
-NARANJA = hexrgb(os.environ.get("COLOR_ACENTO", "#EB7B20"))    # naranja Emvarias
-BG = (8, 28, 22)
-BG2 = (12, 42, 33)
-
-# ---- LOGOS: coloque los PNG (fondo transparente) en la carpeta logos/ ----
 DIR = os.path.dirname(os.path.abspath(__file__))
-def cargar_logo(nombre, alto):
-    ruta = os.path.join(DIR, "logos", nombre)
-    if not os.path.exists(ruta):
-        return None
-    im = Image.open(ruta).convert("RGBA")
-    return im.resize((int(im.width * alto / im.height), alto), Image.LANCZOS)
-LOGOS = {}
-def logo(nombre, alto):
-    k = (nombre, alto)
-    if k not in LOGOS:
-        LOGOS[k] = cargar_logo(nombre, alto)
-    return LOGOS[k]
+OUT = os.path.join(DIR, "siam5_promo_sin_audio.mp4")
+A = lambda *p: os.path.join(DIR, "assets", *p)
 
-def pegar_logos(img, alto, cx, cy, a=1.0, sep=80):
-    """Pega emvarias.png y epm.png sobre un panel blanco centrado en (cx, cy)."""
-    ls = [l for l in (logo("emvarias.png", alto), logo("epm.png", alto)) if l is not None]
-    if not ls or a <= 0:
-        return bool(ls)
-    total = sum(l.width for l in ls) + sep * (len(ls) - 1)
-    pad = int(alto * 0.35)
-    ImageDraw.Draw(img).rounded_rectangle(
-        [cx - total / 2 - pad, cy - alto / 2 - pad * 0.8, cx + total / 2 + pad, cy + alto / 2 + pad * 0.8],
-        int(alto * 0.3), fill=mix(BG, (255, 255, 255), a))
-    x = int(cx - total / 2)
-    for l in ls:
-        m = l.split()[3].point(lambda v: int(v * a))
-        img.paste(l, (x, int(cy - l.height / 2)), m)
-        x += l.width + sep
-    return True
-BLANCO = (245, 248, 246)
-GRIS = (150, 168, 160)
-GRIS_OSC = (60, 72, 68)
-CARD = (18, 52, 41)
+# ---------------- COLORES CORPORATIVOS EMVARIAS / SIAM5 ----------------
+def hx(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+TITULO = hx("#B24910")      # títulos
+TEXTO = hx("#666666")       # textos (bold)
+GRIS = hx("#929292")
+VERDE_OSC = hx("#436100")
+NARANJA = hx("#EE7402")
+N2, N3, N4, N5 = hx("#FD9333"), hx("#FDAB5D"), hx("#FEC28B"), hx("#FEDA88")
+VERDE = hx("#7AD400")
+V_CLARO, V_MUY = hx("#E1FFB8"), hx("#F4FFE6")
+BLANCO = (255, 255, 255)
+FONDO = (250, 248, 246)
+CREMA = (255, 246, 237)
 
 FD = "/usr/share/fonts/opentype/inter/"
 _fc = {}
@@ -64,249 +36,328 @@ def F(size, w="Bold"):
     return _fc[k]
 
 def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
-def ease(x):
-    x = clamp(x); return 1 - (1 - x) ** 3
-def prog(t, start, dur): return ease((t - start) / dur)
+def ease(x): x = clamp(x); return 1 - (1 - x) ** 3
+def prog(t, s, d): return ease((t - s) / d)
 def mix(c1, c2, a): return tuple(int(c1[i] + (c2[i] - c1[i]) * a) for i in range(3))
 
-def text(d, xy, s, font, fill, a=1.0, anchor="la", bg=BG):
+def text(d, xy, s, font, fill, a=1.0, anchor="la", bg=FONDO):
     if a <= 0.01: return
     d.text(xy, s, font=font, fill=mix(bg, fill, clamp(a)), anchor=anchor)
 
-def fondo(d, t):
-    d.rectangle([0, 0, W, H], fill=BG)
-    # rejilla sutil en movimiento
-    off = int(t * 12) % 80
-    for x in range(-80, W + 80, 80):
-        d.line([(x + off, 0), (x + off, H)], fill=(13, 36, 29), width=1)
-    for y in range(0, H, 80):
-        d.line([(0, y), (W, y)], fill=(13, 36, 29), width=1)
-    # círculos decorativos
-    for i, (cx, cy, r) in enumerate([(1650, 180, 260), (220, 950, 200)]):
-        rr = r + 10 * math.sin(t * 0.8 + i)
-        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(20, 60, 45), width=3)
+def rrect(d, box, r, fill=None, outline=None, width=1, a=1.0, bg=FONDO):
+    if a <= 0.01: return
+    d.rounded_rectangle(box, r, fill=mix(bg, fill, a) if fill else None,
+                        outline=mix(bg, outline, a) if outline else None, width=width)
 
-def chip(d, s, a):
-    text(d, (120, 90), s.upper(), F(26, "SemiBold"), NARANJA, a)
-    d.rectangle([120, 130, 120 + int(80 * a), 134], fill=VERDE)
+# ---------------- IMÁGENES ----------------
+_img = {}
+def img(nombre, alto=None, ancho=None):
+    k = (nombre, alto, ancho)
+    if k not in _img:
+        im = Image.open(A(nombre)).convert("RGBA")
+        if alto: im = im.resize((int(im.width * alto / im.height), alto), Image.LANCZOS)
+        elif ancho: im = im.resize((ancho, int(im.height * ancho / im.width)), Image.LANCZOS)
+        _img[k] = im
+    return _img[k]
 
-def titulo(d, s, t, y=190, size=64, start=0.2):
-    a = prog(t, start, 0.8)
-    text(d, (120, y + 30 * (1 - a)), s, F(size), BLANCO, a)
+def pegar(base, im, cx, cy, a=1.0, escala=1.0):
+    if a <= 0.01: return
+    if escala != 1.0:
+        im = im.resize((max(1, int(im.width * escala)), max(1, int(im.height * escala))), Image.BILINEAR)
+    m = im.split()[3]
+    if a < 1: m = m.point(lambda v: int(v * a))
+    base.paste(im, (int(cx - im.width / 2), int(cy - im.height / 2)), m)
 
-def check(d, cx, cy, r, a, color=VERDE):
-    if a <= 0: return
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=mix(BG, color, a))
-    p = [(cx - r * .45, cy), (cx - r * .1, cy + r * .38), (cx + r * .5, cy - r * .35)]
-    d.line(p, fill=mix(BG, BLANCO, a), width=max(3, int(r * .18)), joint="curve")
+_sombra = {}
+def sombra(w, h, r=24):
+    k = (w, h)
+    if k not in _sombra:
+        s = Image.new("L", (w + 120, h + 120), 0)
+        ImageDraw.Draw(s).rounded_rectangle([60, 70, w + 60, h + 70], r, fill=70)
+        _sombra[k] = s.filter(ImageFilter.GaussianBlur(22))
+    return _sombra[k]
+
+def pantalla(base, archivo, x, y, w, h, t, a=1.0, zoom=(1.0, 1.08), foco=(0.5, 0.3), titulo="SIAM5"):
+    """Captura del aplicativo dentro de una ventana de navegador, con zoom suave."""
+    if a <= 0.01: return
+    y = y + int(40 * (1 - a))
+    barra = 44
+    sh = sombra(w, h)
+    negro = Image.new("RGB", sh.size, (60, 40, 20))
+    base.paste(negro, (x - 60, y - 60), sh.point(lambda v: int(v * a)))
+    win = Image.new("RGB", (w, h), BLANCO)
+    dw = ImageDraw.Draw(win)
+    dw.rectangle([0, 0, w, barra], fill=(242, 239, 236))
+    for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+        dw.ellipse([20 + i * 26, 15, 34 + i * 26, 29], fill=c)
+    dw.rounded_rectangle([110, 9, w - 30, 35], 12, fill=BLANCO)
+    dw.text((130, 22), "siam5 · " + titulo, font=F(18, "Medium"), fill=GRIS, anchor="lm")
+    cap = Image.open(A("capturas", archivo)).convert("RGB")
+    vh = h - barra
+    z = zoom[0] + (zoom[1] - zoom[0]) * clamp(t / 7.0)
+    esc = min(w / cap.width, vh / cap.height) * z
+    cw, ch = int(cap.width * esc), int(cap.height * esc)
+    capr = cap.resize((cw, ch), Image.BILINEAR)
+    fondo_cap = cap.getpixel((3, cap.height - 3))
+    dw.rectangle([0, barra, w, h], fill=fondo_cap)
+    ox = int((w - cw) * foco[0]) if cw > w else (w - cw) // 2
+    oy = int((vh - ch) * foco[1]) if ch > vh else 0
+    win.paste(capr, (ox, barra + oy))
+    dw.rectangle([0, 0, w, barra], fill=(242, 239, 236))
+    for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+        dw.ellipse([20 + i * 26, 15, 34 + i * 26, 29], fill=c)
+    dw.rounded_rectangle([110, 9, w - 30, 35], 12, fill=BLANCO)
+    dw.text((130, 22), "siam5 · " + titulo, font=F(18, "Medium"), fill=GRIS, anchor="lm")
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], 18, fill=int(255 * a))
+    base.paste(win, (x, y), m)
+
+# ---------------- ELEMENTOS COMUNES ----------------
+def fondo(base, d, t):
+    d.rectangle([0, 0, W, H], fill=FONDO)
+    # curva naranja decorativa (inspirada en la presentación)
+    off = 12 * math.sin(t * 0.5)
+    d.ellipse([W - 420 + off, H - 300, W + 520 + off, H + 640], fill=CREMA)
+    d.rectangle([0, 0, W, 7], fill=NARANJA)
+
+def encabezado(base, d, t, etiqueta, titulo, sub=None, y=78):
+    a = prog(t, 0.1, 0.6)
+    text(d, (110, y), etiqueta.upper(), F(24, "Bold"), VERDE_OSC, a)
+    b = prog(t, 0.3, 0.8)
+    text(d, (110 + 30 * (1 - b), y + 38), titulo, F(58, "Bold"), TITULO, b)
+    lw = int((W - 220) * prog(t, 0.6, 1.0))
+    d.rectangle([110, y + 122, 110 + lw, y + 125], fill=N3)
+    if sub:
+        text(d, (110, y + 150), sub, F(30, "Bold"), TEXTO, prog(t, 1.0, 0.8))
+    pegar(base, img("siam5_logo.png", alto=96), W - 170, 92, prog(t, 0.2, 0.6))
+    text(d, (W - 110, H - 40), "EMVARIAS  |  Grupo EPM", F(20, "SemiBold"), GRIS, a, "rs")
+
+def check(d, cx, cy, r, a, color=VERDE, bg=FONDO):
+    if a <= 0.01: return
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=mix(bg, color, a))
+    d.line([(cx - r * .45, cy), (cx - r * .1, cy + r * .38), (cx + r * .5, cy - r * .35)],
+           fill=mix(bg, BLANCO, a), width=max(3, int(r * .2)), joint="curve")
+
+def tarjeta(d, x, y, w, h, color, titulo, cuerpo, a, ft=34, fc=26, ancho_txt=None):
+    if a <= 0.01: return
+    y = y + int(40 * (1 - a))
+    rrect(d, [x + 6, y + 8, x + w + 6, y + h + 8], 22, fill=(236, 230, 224), a=a)
+    rrect(d, [x, y, x + w, y + h], 22, fill=BLANCO, outline=color, width=3, a=a)
+    d.rectangle([x + 3, y + 30, x + 12, y + h - 30], fill=mix(BLANCO, color, a))
+    text(d, (x + 40, y + 36), titulo, F(ft, "Bold"), color, a, bg=BLANCO)
+    for i, linea in enumerate(cuerpo):
+        text(d, (x + 40, y + 36 + ft + 22 + i * (fc + 12)), linea, F(fc, "SemiBold"), TEXTO, a, bg=BLANCO)
 
 # ---------------- ESCENAS ----------------
-def esc_intro(d, t, dur):
-    a = prog(t, 0.3, 1.2)
-    f = F(int(220 + 40 * (1 - a)), "ExtraBold")
-    text(d, (W / 2, H / 2 - 60), "SIAM5", f, BLANCO, a, "mm")
-    lw = int(520 * prog(t, 1.2, 1.0))
-    d.rectangle([W / 2 - lw / 2, H / 2 + 70, W / 2 + lw / 2, H / 2 + 78], fill=VERDE)
-    text(d, (W / 2, H / 2 + 150), "La nueva generación del sistema de Emvarias",
-         F(48, "Medium"), GRIS, prog(t, 2.0, 1.0), "mm")
-    if not pegar_logos(d._image, 100, W / 2, H / 2 + 290, prog(t, 2.8, 1.0)):
-        text(d, (W / 2, H / 2 + 215), "Grupo EPM", F(36, "SemiBold"), LIMA, prog(t, 2.8, 1.0), "mm")
+def esc_portada(base, d, t, dur):
+    p = img("fondo_portada.png")
+    base.paste(p.convert("RGB"), (0, 0))
+    a = prog(t, 0.4, 1.2)
+    pegar(base, img("siam5_logo.png", alto=480), 480, 330, a, 0.8 + 0.2 * a)
+    for i, (s, c) in enumerate([("Sistema Integrado de Aseo", TITULO),
+                                ("para Medellín y sus", TEXTO), ("Cinco Corregimientos", TEXTO)]):
+        b = prog(t, 1.6 + i * 0.35, 0.8)
+        text(d, (800 + 30 * (1 - b), 230 + i * 70), s, F(52 if i == 0 else 46, "Bold"), c, b, bg=BLANCO)
+    c = prog(t, 3.2, 1.0)
+    text(d, (110, 930), "Tecnología propia al servicio de la ciudad", F(48, "Bold"), BLANCO, c, bg=(232, 100, 20))
 
-def esc_compromiso(d, t, dur):
-    chip(d, "01 · Nuestro compromiso", prog(t, 0, .6))
-    titulo(d, "Cuidar la ciudad es un", t)
-    titulo(d, "compromiso social", t, y=270, start=0.5)
-    items = [("Ambiente sano", "Gestión responsable de los residuos"),
-             ("Servicio confiable", "Una operación que no se detiene"),
-             ("Gestión transparente", "Cuentas claras para la ciudadanía")]
-    for i, (h, s) in enumerate(items):
-        a = prog(t, 2.0 + i * 1.6, 0.8)
-        x = 120 + i * 570; y = 470 + 60 * (1 - a)
-        d.rounded_rectangle([x, y, x + 520, y + 380], 28, fill=mix(BG, CARD, a),
-                            outline=mix(BG, VERDE, a), width=2)
-        # icono
-        cx, cy = x + 90, y + 100
-        if i == 0:   # hoja
-            d.ellipse([cx - 45, cy - 25, cx + 45, cy + 25], fill=mix(BG, VERDE, a))
-            d.line([(cx - 50, cy + 20), (cx + 40, cy - 15)], fill=mix(BG, BG2, a), width=5)
-        elif i == 1:  # escudo
-            d.polygon([(cx, cy - 45), (cx + 40, cy - 28), (cx + 34, cy + 20), (cx, cy + 45),
-                       (cx - 34, cy + 20), (cx - 40, cy - 28)], fill=mix(BG, VERDE, a))
-        else:  # ojo / transparencia
-            d.ellipse([cx - 48, cy - 26, cx + 48, cy + 26], outline=mix(BG, VERDE, a), width=6)
-            d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=mix(BG, LIMA, a))
-        text(d, (x + 50, y + 200), h, F(46), BLANCO, a, bg=CARD)
-        text(d, (x + 50, y + 275), s, F(27, "Regular"), GRIS, a, bg=CARD)
+def esc_compromiso(base, d, t, dur):
+    encabezado(base, d, t, "Nuestro compromiso", "Cuidar la ciudad es un compromiso social")
+    a = prog(t, 0.8, 1.2)
+    pegar(base, img("emvarias_60_anios.png", alto=560), 420, 600, a, 0.85 + 0.15 * a)
+    items = [(NARANJA, "Medellín y sus 5 corregimientos", ["Un servicio de aseo que llega", "a cada rincón del territorio."]),
+             (VERDE_OSC, "Un ambiente más sano", ["Gestión responsable de", "los residuos de la ciudad."]),
+             (TITULO, "Un servicio confiable", ["Que la gente pueda contar", "con nosotros, todos los días."])]
+    for i, (c, h, s) in enumerate(items):
+        tarjeta(d, 820, 300 + i * 205, 960, 175, c, h, s, prog(t, 2.0 + i * 1.6, 0.8))
+    text(d, (W / 2, 990), "Para cumplirlo, necesitamos ver la operación completa.", F(34, "Bold"),
+         NARANJA, prog(t, 9.5, 1.0), "mm")
 
-def esc_reto(d, t, dur):
-    chip(d, "02 · El reto", prog(t, 0, .6))
-    titulo(d, "La tecnología también", t)
-    titulo(d, "debía evolucionar", t, y=270, start=0.5)
-    # ventana vieja
-    a = prog(t, 1.5, 0.8)
-    x, y = 160, 470
-    d.rectangle([x, y, x + 700, y + 420], fill=mix(BG, (40, 44, 46), a), outline=mix(BG, GRIS_OSC, a), width=3)
-    d.rectangle([x, y, x + 700, y + 50], fill=mix(BG, (70, 74, 76), a))
-    text(d, (x + 20, y + 12), "Sistema anterior", F(26, "Medium"), (200, 200, 200), a, bg=(70, 74, 76))
-    for r in range(6):
-        d.rectangle([x + 30, y + 80 + r * 52, x + 30 + 640 - (r % 3) * 120, y + 112 + r * 52],
-                    fill=mix(BG, (60, 64, 66), a))
-    # sello "límite"
-    b = prog(t, 3.0, 0.6)
-    if b > 0:
-        d.rounded_rectangle([x + 380, y + 300, x + 680, y + 390], 14, outline=mix(BG, (220, 90, 70), b), width=5)
-        text(d, (x + 530, y + 345), "AL LÍMITE", F(40, "ExtraBold"), (220, 90, 70), b, "mm")
-    # flecha y SIAM5
-    c = prog(t, 4.6, 0.9)
+def esc_que_es(base, d, t, dur):
+    encabezado(base, d, t, "Qué es SIAM5", "Conecta, controla y transforma la operación")
+    pantalla(base, "cumplimiento_ruta.jpg", 900, 330, 910, 540, t, prog(t, 0.8, 0.9), titulo="Cumplimiento de ruta")
+    for i, (c, h, s) in enumerate([(NARANJA, "CONECTAR", "Reúne la información de la operación"),
+                                   (VERDE_OSC, "CONTROLAR", "Muestra recursos y procesos"),
+                                   (TITULO, "DECIDIR", "Convierte datos en gestión")]):
+        b = prog(t, 1.6 + i * 1.1, 0.7)
+        y = 340 + i * 170
+        rrect(d, [110, y, 820, y + 140], 20, fill=BLANCO, outline=c, width=3, a=b)
+        text(d, (150, y + 32), h, F(38, "ExtraBold"), c, b, bg=BLANCO)
+        text(d, (150, y + 88), s, F(27, "SemiBold"), TEXTO, b, bg=BLANCO)
+    text(d, (W / 2, 990), "De registrar lo que ocurre a comprender y gestionar lo que ocurre.",
+         F(34, "Bold"), NARANJA, prog(t, 6.0, 1.0), "mm")
+
+def escena_captura(n, titulo, archivo, nombre, puntos, foco=(0.5, 0.2), zoom=(1.0, 1.1)):
+    def esc(base, d, t, dur):
+        encabezado(base, d, t, f"SIAM5 en acción  ·  {n}/4", titulo)
+        pantalla(base, archivo, 640, 250, 1180, 720, t, prog(t, 0.4, 0.9), zoom=zoom, foco=foco, titulo=nombre)
+        for i, p in enumerate(puntos):
+            b = prog(t, 1.2 + i * 0.9, 0.7)
+            y = 300 + i * 150
+            check(d, 150, y + 30, 26, b, NARANJA if i % 2 == 0 else VERDE)
+            for j, linea in enumerate(p):
+                text(d, (195, y + 10 + j * 40), linea, F(32, "Bold" if j == 0 else "SemiBold"),
+                     TITULO if j == 0 else TEXTO, b)
+    return esc
+
+esc_flota = escena_captura(1, "Seguimiento de flota en vivo", "flota_alertas.jpg", "Mapa de flota",
+                           [["Posición GPS", "en vivo"], ["Alertas de", "cada vehículo"], ["Exceso de velocidad,", "desvíos y paradas"]],
+                           foco=(0.6, 0.3), zoom=(1.0, 1.15))
+esc_despachos = escena_captura(2, "Gestión de despachos", "despachos.jpg", "Control del despacho vehicular",
+                               [["Llamados y", "revisiones"], ["Salidas de", "cada base"], ["Exportación", "inmediata"]],
+                               foco=(0.0, 0.0), zoom=(1.2, 1.35))
+esc_control = escena_captura(3, "Centro de control vehicular", "centro_control.jpg", "Centro de control",
+                             [["Qué está", "operando"], ["Qué está", "en taller"], ["Qué requiere", "atención"]],
+                             foco=(0.0, 0.0), zoom=(1.0, 1.12))
+esc_pesajes = escena_captura(4, "Pesajes y disposición final", "toneladas.jpg", "Toneladas dispuestas por año",
+                             [["Toneladas", "por mes"], ["Comparación", "frente a la meta"], ["Crecimiento", "año a año"]],
+                             foco=(0.0, 0.0), zoom=(1.0, 1.2))
+
+def esc_integracion(base, d, t, dur):
+    encabezado(base, d, t, "Integración y trazabilidad", "Una operación conectada vale más")
+    cx, cy = W / 2, 545
+    nodos = [(-560, -150, NARANJA, "FLOTA Y GPS", "Ubicación y eventos"),
+             (560, -150, VERDE, "BASES Y MOVIMIENTOS", "Entradas, salidas y zonas"),
+             (-560, 150, VERDE, "DESPACHOS", "Llamados y novedades"),
+             (560, 150, NARANJA, "PESAJES Y DISPOSICIÓN", "Toneladas dispuestas")]
+    for i, (dx, dy, c, h, s) in enumerate(nodos):
+        l = prog(t, 1.8 + i * 0.6, 0.8)
+        if l > 0:
+            d.line([(cx, cy), (cx + dx * l, cy + dy * l)], fill=N4, width=6)
+    for i, (dx, dy, c, h, s) in enumerate(nodos):
+        a = prog(t, 2.3 + i * 0.6, 0.6)
+        x, y = cx + dx, cy + dy
+        r = 62 * (0.6 + 0.4 * a)
+        if a > 0.01:
+            d.ellipse([x - r, y - r, x + r, y + r], fill=mix(FONDO, c, a))
+            d.ellipse([x - 16, y - 16, x + 16, y + 16], fill=mix(FONDO, BLANCO, a))
+        text(d, (x, y + 95), h, F(30, "ExtraBold"), c if c == NARANJA else VERDE_OSC, a, "mm")
+        text(d, (x, y + 135), s, F(24, "SemiBold"), TEXTO, a, "mm")
+    a = prog(t, 0.8, 0.8)
+    rx, ry = 230 * (0.7 + 0.3 * a), 110 * (0.7 + 0.3 * a)
+    if a > 0.01:
+        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=mix(FONDO, NARANJA, a))
+    text(d, (cx, cy), "SIAM5", F(72, "ExtraBold"), BLANCO, a, "mm", bg=NARANJA)
+    pasos = ["Capturar", "Validar", "Consolidar", "Consultar"]
+    for i, p in enumerate(pasos):
+        b = prog(t, 5.0 + i * 0.5, 0.5)
+        x = 560 + i * 270
+        rrect(d, [x - 110, 940, x + 110, 1000], 30, fill=N5 if i % 2 == 0 else V_CLARO, a=b)
+        text(d, (x, 970), p, F(28, "Bold"), TITULO if i % 2 == 0 else VERDE_OSC, b, "mm",
+             bg=N5 if i % 2 == 0 else V_CLARO)
+        if i < 3: text(d, (x + 135, 970), "→", F(34, "Bold"), GRIS, b, "mm")
+
+def esc_autonomia(base, d, t, dur):
+    encabezado(base, d, t, "Más autonomía tecnológica", "Una plataforma propia de Emvarias")
+    a = prog(t, 1.0, 0.8)
+    x, y = 110, 300
+    rrect(d, [x, y, x + 760, y + 520], 24, fill=(244, 242, 240), outline=(220, 216, 212), width=2, a=a)
+    text(d, (x + 50, y + 50), "MODELO CONTRATADO", F(36, "ExtraBold"), GRIS, a, bg=(244, 242, 240))
+    for i, s in enumerate(["Plataforma externa", "Costos atados al contrato", "Cambios sujetos al proveedor"]):
+        text(d, (x + 50, y + 150 + i * 110), "•  " + s, F(32, "SemiBold"), GRIS, a, bg=(244, 242, 240))
+    c = prog(t, 2.6, 0.8)
     if c > 0:
-        ax = 920 + int(200 * c)
-        d.line([(920, 680), (ax, 680)], fill=VERDE, width=10)
-        d.polygon([(ax, 655), (ax + 40, 680), (ax, 705)], fill=VERDE)
-    e = prog(t, 5.6, 0.9)
-    d.rounded_rectangle([1220, 520, 1760, 840], 30, fill=mix(BG, VERDE, e))
-    text(d, (1490, 680), "SIAM5", F(110, "ExtraBold"), BLANCO, e, "mm", bg=VERDE)
+        ax = 900 + int(110 * c)
+        d.line([(900, 560), (ax, 560)], fill=NARANJA, width=10)
+        d.polygon([(ax, 535), (ax + 40, 560), (ax, 585)], fill=NARANJA)
+    b = prog(t, 3.2, 0.8)
+    x = 1060
+    rrect(d, [x + 6, y + 10, x + 756, y + 530], 24, fill=(236, 226, 216), a=b)
+    rrect(d, [x, y, x + 750, y + 520], 24, fill=BLANCO, outline=NARANJA, width=4, a=b)
+    text(d, (x + 50, y + 50), "CAPACIDAD SIAM5", F(36, "ExtraBold"), NARANJA, b, bg=BLANCO)
+    for i, s in enumerate(["Plataforma institucional", "Mejoras según necesidades", "Integración progresiva"]):
+        e = prog(t, 4.0 + i * 0.9, 0.6)
+        check(d, x + 75, y + 168 + i * 110, 24, e, VERDE, bg=BLANCO)
+        text(d, (x + 120, y + 150 + i * 110), s, F(32, "Bold"), TEXTO, e, bg=BLANCO)
+    text(d, (W / 2, 950), "Emvarias decide cómo evoluciona su tecnología y hace un mejor uso de los recursos.",
+         F(32, "Bold"), TITULO, prog(t, 6.5, 1.0), "mm")
 
-def esc_arquitectura(d, t, dur):
-    chip(d, "03 · La solución", prog(t, 0, .6))
-    titulo(d, "Una arquitectura moderna", t)
-    capas = [("Interfaz", "React + TypeScript"),
-             ("Servicios", "API REST en Node + TypeScript"),
-             ("Seguridad", "Autenticación y permisos por rol"),
-             ("Calidad", "Pruebas automáticas en cada módulo")]
-    for i, (h, s) in enumerate(capas):
-        a = prog(t, 1.3 + i * 2.2, 0.9)
-        y = 340 + i * 165
-        x = 120 + int(300 * (1 - a))
-        col = mix(CARD, VERDE, 0.25 * (3 - i) / 3)
-        d.rounded_rectangle([x, y, x + 1680, y + 135], 22, fill=mix(BG, col, a),
-                            outline=mix(BG, VERDE, a), width=2)
-        d.rounded_rectangle([x, y, x + 18, y + 135], 9, fill=mix(BG, LIMA, a))
-        text(d, (x + 60, y + 68), h, F(48), BLANCO, a, "lm", bg=col)
-        text(d, (x + 480, y + 68), s, F(40, "Regular"), (210, 225, 218), a, "lm", bg=col)
-        check(d, x + 1600, y + 68, 32, prog(t, 2.0 + i * 2.2, 0.6))
-
-def esc_modulos(d, t, dur):
-    chip(d, "04 · Cómo lo hicimos", prog(t, 0, .6))
-    titulo(d, "Migración módulo a módulo", t)
-    text(d, (120, 290), "Cada pantalla hace exactamente lo mismo que antes: paridad funcional.",
-         F(38, "Regular"), GRIS, prog(t, 0.9, 0.8))
-    mods = ["Consultas", "Formularios", "Procesos", "Reportes", "Gráficos", "Menús", "Acceso", "Seguridad"]
-    for i, m in enumerate(mods):
-        col, row = i % 4, i // 4
-        x = 120 + col * 430; y = 420 + row * 270
-        a = prog(t, 1.4 + i * 0.25, 0.6)
-        flip = prog(t, 3.2 + i * 0.75, 0.5)
-        fill = mix(GRIS_OSC, VERDE, flip)
-        d.rounded_rectangle([x, y, x + 390, y + 220], 24, fill=mix(BG, fill, a))
-        text(d, (x + 30, y + 40), m, F(42), BLANCO, a, bg=fill)
-        etiqueta = "SIAM5" if flip > 0.5 else "Legado"
-        text(d, (x + 30, y + 150), etiqueta, F(30, "SemiBold"), (230, 240, 235), a, bg=fill)
-        check(d, x + 330, y + 160, 28, flip, LIMA)
-
-def esc_resultado(d, t, dur):
-    chip(d, "05 · El resultado", prog(t, 0, .6))
-    titulo(d, "Más rápido. Más seguro. Más fácil.", t, size=60)
-    a = prog(t, 0.8, 0.9)
-    x0, y0, x1, y1 = 120, 330, 1800, 1000
-    d.rounded_rectangle([x0, y0 + 40 * (1 - a), x1, y1], 24, fill=mix(BG, (240, 244, 242), a))
-    if a < 0.3: return
-    # barra superior y menú lateral
-    d.rounded_rectangle([x0, y0, x1, y0 + 70], 24, fill=VERDE)
-    d.rectangle([x0, y0 + 40, x1, y0 + 70], fill=VERDE)
-    d.text((x0 + 40, y0 + 35), "SIAM5", font=F(36, "ExtraBold"), fill=BLANCO, anchor="lm")
-    d.rectangle([x0, y0 + 70, x0 + 300, y1 - 24], fill=(226, 234, 230))
-    for i, m in enumerate(["Inicio", "Operación", "Reportes", "Indicadores", "Usuarios"]):
-        sel = i == 3
-        if sel: d.rectangle([x0, y0 + 110 + i * 70, x0 + 300, y0 + 170 + i * 70], fill=(200, 228, 212))
-        d.text((x0 + 40, y0 + 140 + i * 70), m, font=F(30, "SemiBold" if sel else "Regular"),
-               fill=(20, 60, 40) if sel else (80, 95, 88), anchor="lm")
-    # tarjetas KPI
-    kpis = ["Rapidez", "Seguridad", "Usabilidad", "Confiabilidad"]
-    for i, k in enumerate(kpis):
-        b = prog(t, 1.5 + i * 0.5, 0.6)
-        kx = x0 + 340 + i * 345; ky = y0 + 110
-        d.rounded_rectangle([kx, ky, kx + 320, ky + 130], 16, fill=mix((240, 244, 242), BLANCO, b),
-                            outline=mix((240, 244, 242), (200, 215, 208), b), width=2)
-        d.text((kx + 24, ky + 40), k, font=F(30, "SemiBold"), fill=mix((240, 244, 242), (30, 50, 40), b))
-        check(d, kx + 270, ky + 65, 24, b)
-    # gráfico de barras (ilustrativo)
-    gx, gy = x0 + 340, y0 + 290
-    d.rounded_rectangle([gx, gy, gx + 1340, gy + 350], 16, fill=BLANCO)
-    vals = [.45, .55, .5, .65, .7, .62, .78, .82, .8, .9, .88, .95]
-    for i, v in enumerate(vals):
-        b = prog(t, 2.8 + i * 0.12, 0.7)
-        bh = int(260 * v * b)
-        bx = gx + 50 + i * 105
-        d.rounded_rectangle([bx, gy + 310 - bh, bx + 60, gy + 310], 8, fill=VERDE if i % 2 else LIMA)
-    d.text((gx + 1320, gy + 335), "Imagen ilustrativa", font=F(20, "Regular"), fill=(150, 160, 155), anchor="rs")
-
-def esc_alineacion(d, t, dur):
-    chip(d, "06 · Tecnología con propósito", prog(t, 0, .6))
-    titulo(d, "El desarrollo, alineado con nuestro", t, size=58)
-    titulo(d, "compromiso social", t, y=262, size=58, start=0.5)
-    text(d, (420, 400), "SIAM5", F(34, "SemiBold"), LIMA, prog(t, 1.0, .6), "mm")
-    text(d, (1500, 400), "Emvarias · Grupo EPM", F(34, "SemiBold"), NARANJA, prog(t, 1.0, .6), "mm")
-    pares = [("Eficiencia", "Cuidado de los recursos públicos"),
-             ("Trazabilidad", "Transparencia ante la ciudadanía"),
-             ("Información confiable", "Mejor servicio de aseo"),
-             ("Datos para decidir", "Protección del medio ambiente")]
+def esc_proposito(base, d, t, dur):
+    encabezado(base, d, t, "Tecnología con propósito", "Alineado con el compromiso social")
+    text(d, (110, 280), "de Emvarias y del Grupo EPM", F(40, "Bold"), NARANJA, prog(t, 0.8, 0.8))
+    pares = [("Flota visible", "Servicio más oportuno a la ciudadanía"),
+             ("Trazabilidad", "Transparencia en la gestión"),
+             ("Control de pesajes", "Cuidado del medio ambiente"),
+             ("Plataforma propia", "Cuidado de los recursos públicos")]
     for i, (izq, der) in enumerate(pares):
-        st = 1.8 + i * 3.2
+        st = 2.0 + i * 3.6
         a = prog(t, st, 0.7)
-        y = 460 + i * 140
-        d.rounded_rectangle([120, y, 720, y + 105], 20, fill=mix(BG, CARD, a), outline=mix(BG, VERDE, a), width=2)
-        text(d, (420, y + 52), izq, F(40), BLANCO, a, "mm", bg=CARD)
+        y = 380 + i * 150
+        rrect(d, [110, y, 700, y + 115], 22, fill=BLANCO, outline=NARANJA, width=3, a=a)
+        text(d, (405, y + 58), izq, F(38, "Bold"), TITULO, a, "mm", bg=BLANCO)
         l = prog(t, st + 0.6, 0.8)
         if l > 0:
-            xe = 740 + int(420 * l)
-            d.line([(740, y + 52), (xe, y + 52)], fill=NARANJA, width=6)
-            d.ellipse([xe - 10, y + 42, xe + 10, y + 62], fill=NARANJA)
+            xe = 720 + int(400 * l)
+            d.line([(720, y + 58), (xe, y + 58)], fill=VERDE, width=7)
+            d.ellipse([xe - 12, y + 46, xe + 12, y + 70], fill=VERDE)
         b = prog(t, st + 1.2, 0.7)
-        d.rounded_rectangle([1180, y, 1800, y + 105], 20, fill=mix(BG, VERDE, b))
-        text(d, (1490, y + 52), der, F(33, "SemiBold"), BLANCO, b, "mm", bg=VERDE)
+        rrect(d, [1140, y, 1810, y + 115], 22, fill=NARANJA, a=b)
+        text(d, (1475, y + 58), der, F(32, "Bold"), BLANCO, b, "mm", bg=NARANJA)
 
-def esc_cierre(d, t, dur):
-    a = prog(t, 0.3, 1.0)
-    text(d, (W / 2, H / 2 - 120), "SIAM5", F(200, "ExtraBold"), BLANCO, a, "mm")
-    text(d, (W / 2, H / 2 + 30), "Tecnología con propósito", F(64, "SemiBold"), LIMA, prog(t, 1.4, 0.9), "mm")
-    lw = int(700 * prog(t, 2.2, 0.9))
-    d.rectangle([W / 2 - lw / 2, H / 2 + 110, W / 2 + lw / 2, H / 2 + 116], fill=VERDE)
-    if pegar_logos(d._image, 110, W / 2, H / 2 + 230, prog(t, 3.0, 0.9), sep=100):
-        text(d, (W / 2, H / 2 + 380), "Comprometidos con la ciudad", F(38, "Regular"), GRIS, prog(t, 3.8, 0.9), "mm")
+def esc_futuro(base, d, t, dur):
+    encabezado(base, d, t, "Visión estratégica", "Preparada para el futuro de Emvarias")
+    pilares = [("01", "AUTONOMÍA"), ("02", "INTEGRACIÓN"), ("03", "TRAZABILIDAD"),
+               ("04", "INTELIGENCIA"), ("05", "ESCALABILIDAD")]
+    cols = [NARANJA, VERDE_OSC, TITULO, NARANJA, VERDE_OSC]
+    for i, (n, p) in enumerate(pilares):
+        a = prog(t, 0.8 + i * 0.4, 0.7)
+        x = 110 + i * 345
+        rrect(d, [x, 330 + 40 * (1 - a), x + 315, 610], 22, fill=BLANCO, outline=cols[i], width=3, a=a)
+        text(d, (x + 157, 410 + 40 * (1 - a)), n, F(64, "ExtraBold"), cols[i], a, "mm", bg=BLANCO)
+        text(d, (x + 157, 530), p, F(28, "ExtraBold"), TEXTO, a, "mm", bg=BLANCO)
+    b = prog(t, 3.5, 0.9)
+    rrect(d, [110, 700, 1810, 900], 30, fill=NARANJA, a=b)
+    text(d, (W / 2, 765), "Objetivo de transición", F(30, "SemiBold"), BLANCO, b, "mm", bg=NARANJA)
+    text(d, (W / 2, 835), "SIAM5 a partir del 1 de enero de 2027", F(56, "ExtraBold"), BLANCO, b, "mm", bg=NARANJA)
+
+def esc_cierre(base, d, t, dur):
+    corte = dur - 3.5
+    if t < corte:
+        d.rectangle([0, 0, W, H], fill=BLANCO)
+        a = prog(t, 0.2, 1.0)
+        pegar(base, img("siam5_logo.png", alto=440), 560, 470, a, 0.85 + 0.15 * a)
+        text(d, (1000, 330), "La operación de hoy,", F(56, "Bold"), TEXTO, prog(t, 1.0, 0.8), bg=BLANCO)
+        text(d, (1000, 405), "preparada para la", F(56, "Bold"), TEXTO, prog(t, 1.3, 0.8), bg=BLANCO)
+        text(d, (1000, 480), "ciudad de mañana.", F(56, "ExtraBold"), NARANJA, prog(t, 1.6, 0.8), bg=BLANCO)
+        pegar(base, img("emvarias_60_anios.png", alto=300), 1260, 780, prog(t, 2.6, 0.9))
+        d.rectangle([0, H - 14, W, H], fill=NARANJA)
     else:
-        text(d, (W / 2, H / 2 + 190), "Emvarias · Grupo EPM", F(52), BLANCO, prog(t, 3.0, 0.9), "mm")
-        text(d, (W / 2, H / 2 + 260), "Comprometidos con la ciudad", F(38, "Regular"), GRIS, prog(t, 3.8, 0.9), "mm")
+        base.paste(img("fondo_gracias.png").convert("RGB"), (0, 0))
+        a = clamp((t - corte) / 0.6)
+        if a < 1:
+            blanco = Image.new("RGB", (W, H), BLANCO)
+            base.paste(Image.blend(blanco, base, a))
 
-ESCENAS = [  # (función, duración en segundos)
-    (esc_intro, 7), (esc_compromiso, 12), (esc_reto, 9), (esc_arquitectura, 14),
-    (esc_modulos, 11), (esc_resultado, 11), (esc_alineacion, 17), (esc_cierre, 10),
+ESCENAS = [  # (función, segundos) — coinciden con NARRATIVA.md
+    (esc_portada, 8), (esc_compromiso, 15), (esc_que_es, 11),
+    (esc_flota, 7), (esc_despachos, 6), (esc_control, 9), (esc_pesajes, 7),
+    (esc_integracion, 10), (esc_autonomia, 11), (esc_proposito, 19),
+    (esc_futuro, 9), (esc_cierre, 11),
 ]
 
-def main():
+def main(solo=None):
     total = sum(d for _, d in ESCENAS)
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264",
-                           "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-                           "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                           "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT],
+                          stdin=subprocess.PIPE)
     t0 = 0
     for fn, dur in ESCENAS:
         for n in range(int(dur * FPS)):
             t = n / FPS
-            img = Image.new("RGB", (W, H), BG)
-            d = ImageDraw.Draw(img)
-            fondo(d, t0 + t)
-            fn(d, t, dur)
-            if fn not in (esc_intro, esc_cierre):
-                ls = [l for l in (logo("emvarias.png", 54), logo("epm.png", 54)) if l]
-                pegar_logos(img, 54, W - 140 - (sum(l.width for l in ls) + 36 * (len(ls) - 1)) / 2,
-                            110, 1.0, sep=36)
-            # barra de progreso
-            d.rectangle([0, H - 8, int(W * (t0 + t) / total), H], fill=VERDE)
-            # fundido entre escenas
-            fade = min(clamp(t / 0.4), clamp((dur - t) / 0.4))
+            base = Image.new("RGB", (W, H), FONDO)
+            d = ImageDraw.Draw(base)
+            if fn not in (esc_portada, esc_cierre):
+                fondo(base, d, t0 + t)
+            fn(base, d, t, dur)
+            if fn not in (esc_portada, esc_cierre):
+                d.rectangle([0, H - 8, int(W * (t0 + t) / total), H], fill=NARANJA)
+            fade = min(clamp(t / 0.35), clamp((dur - t) / 0.35))
+            if fn is esc_portada: fade = min(1, clamp((dur - t) / 0.35))
+            if fn is esc_cierre: fade = clamp(t / 0.35)
             if fade < 1:
-                img = Image.blend(Image.new("RGB", (W, H), BG), img, fade)
-            ff.stdin.write(img.tobytes())
+                base = Image.blend(Image.new("RGB", (W, H), BLANCO), base, fade)
+            ff.stdin.write(base.tobytes())
         t0 += dur
     ff.stdin.close(); ff.wait()
     print(f"Listo: {OUT} ({total} s)")
