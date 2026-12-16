@@ -190,8 +190,13 @@ def esc_portada(base, d, t, dur):
 def esc_compromiso(base, d, t, dur):
     encabezado(base, d, t, "Nuestro compromiso", "Cuidar la ciudad es un compromiso social")
     a = prog(t, 0.8, 1.2)
-    pegar(base, logo("emvarias.png", 190), 430, 520, a, 0.85 + 0.15 * a)
-    pegar(base, logo("epm.png", 150), 430, 780, prog(t, 1.4, 1.0), 0.85 + 0.15 * prog(t, 1.4, 1.0))
+    # Linda Calle, personaje de cultura ciudadana de Emvarias
+    if a > 0.01:
+        r = 300 * (0.8 + 0.2 * a)
+        d.ellipse([440 - r, 575 - r, 440 + r, 575 + r], fill=mix(FONDO, N5, a * 0.55))
+        d.ellipse([310, 880, 570, 915], fill=mix(FONDO, (225, 215, 205), a))
+    flota = 6 * math.sin(t * 2.2)
+    pegar(base, img("linda_calle.png", alto=660), 440, 570 + 30 * (1 - a) + flota, a)
     items = [(NARANJA, "Medellín y sus 5 corregimientos", ["Un servicio de aseo que llega", "a cada rincón del territorio."]),
              (VERDE_OSC, "Un ambiente más sano", ["Gestión responsable de", "los residuos de la ciudad."]),
              (TITULO, "Un servicio confiable", ["Que la gente pueda contar", "con nosotros, todos los días."])]
