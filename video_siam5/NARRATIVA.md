@@ -9,10 +9,10 @@ Los tiempos coinciden con el vídeo. Si termina una frase antes, deje silencio: 
 ### 0:00 – 0:08 · Portada
 **En pantalla:** logo SIAM5 · "Sistema Integrado de Aseo para Medellín y sus Cinco Corregimientos"
 
-> Hace sesenta años, Emvarias cuida de Medellín. / Hoy, ese compromiso tiene una nueva aliada: / SIAM5.
+> Cada día, Emvarias cuida de Medellín. / Hoy, ese compromiso tiene una nueva aliada: / SIAM5.
 
 ### 0:08 – 0:23 · Nuestro compromiso
-**En pantalla:** logo 60 años · Medellín y sus 5 corregimientos · Un ambiente más sano · Un servicio confiable
+**En pantalla:** logos de Emvarias y Grupo EPM · Medellín y sus 5 corregimientos · Un ambiente más sano · Un servicio confiable
 
 > Nuestro compromiso social con Medellín y sus cinco corregimientos es claro: / una ciudad limpia, / un ambiente sano / y un servicio en el que la gente pueda confiar. / Para cumplirlo, necesitamos ver la operación completa.
 
@@ -62,9 +62,9 @@ Los tiempos coinciden con el vídeo. Si termina una frase antes, deje silencio: 
 > Nuestro objetivo: / que desde el primero de enero de 2027, / SIAM5 fortalezca la operación institucional de Emvarias.
 
 ### 1:52 – 2:03 · Cierre
-**En pantalla:** "La operación de hoy, preparada para la ciudad de mañana" → ¡Gracias!
+**En pantalla:** "La operación de hoy, preparada para la ciudad de mañana" · logos de Emvarias y Grupo EPM → ¡Gracias!
 
-> SIAM5: / la operación de hoy, preparada para la ciudad de mañana. / Emvarias, Grupo EPM. / Sesenta años: / un camino hacia la sostenibilidad.
+> SIAM5: / la operación de hoy, preparada para la ciudad de mañana. / Emvarias, Grupo EPM: / comprometidos con la ciudad.
 
 ---
 
@@ -80,6 +80,6 @@ Los tiempos coinciden con el vídeo. Si termina una frase antes, deje silencio: 
 
 ## Identidad visual
 
-- **Logos:** SIAM5 (`assets/siam5_logo.png`), Emvarias 60 años (`assets/emvarias_60_anios.png`); la portada y el cierre usan los fondos de la presentación a la Junta.
+- **Logos:** SIAM5 (`assets/siam5_logo.png`), Emvarias (`logos/emvarias.png`) y Grupo EPM (`logos/epm.png`). Los logos de Emvarias y EPM aparecen en la portada, en la escena del compromiso, en el pie de cada escena y en el cierre. La portada y el cierre usan el fondo de la presentación a la Junta, sin el sello de aniversario.
 - **Colores:** títulos `#B24910`, textos `#666666` en negrita, naranja `#EE7402` con tonos `#FD9333`, `#FDAB5D`, `#FEC28B`, `#FEDA88`; verde `#7AD400` y verde oscuro `#436100`; gris `#929292`.
 - **Capturas:** del aplicativo con datos de demostración y nombres difuminados (`assets/capturas/`).

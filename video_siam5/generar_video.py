@@ -60,6 +60,30 @@ def img(nombre, alto=None, ancho=None):
         _img[k] = im
     return _img[k]
 
+def logo(nombre, alto):
+    """Logos institucionales en logos/ (emvarias.png, epm.png)."""
+    k = ("logo", nombre, alto)
+    if k not in _img:
+        im = Image.open(os.path.join(DIR, "logos", nombre)).convert("RGBA")
+        _img[k] = im.resize((int(im.width * alto / im.height), alto), Image.LANCZOS)
+    return _img[k]
+
+_fondo_limpio = []
+def fondo_portada():
+    """Fondo de la portada sin el sello de aniversario (se cubre con el gris del fondo)."""
+    if not _fondo_limpio:
+        im = Image.open(A("fondo_portada.png")).convert("RGB")
+        gris = im.getpixel((W - 20, H - 30))
+        # borde de la curva naranja: recta por (1565, 600) y (1378, 1075)
+        x_en = lambda y: 1565 + (y - 600) * (1378 - 1565) / (1075 - 600) + 5
+        ImageDraw.Draw(im).polygon([(x_en(560), 560), (W, 560), (W, H), (x_en(H), H)], fill=gris)
+        _fondo_limpio.append(im)
+    return _fondo_limpio[0]
+
+def logos_portada(base, a):
+    pegar(base, logo("emvarias.png", 120), 1735, 740, a)
+    pegar(base, logo("epm.png", 105), 1735, 925, a)
+
 def pegar(base, im, cx, cy, a=1.0, escala=1.0):
     if a <= 0.01: return
     if escala != 1.0:
@@ -130,7 +154,9 @@ def encabezado(base, d, t, etiqueta, titulo, sub=None, y=78):
     if sub:
         text(d, (110, y + 150), sub, F(30, "Bold"), TEXTO, prog(t, 1.0, 0.8))
     pegar(base, img("siam5_logo.png", alto=96), W - 170, 92, prog(t, 0.2, 0.6))
-    text(d, (W - 110, H - 40), "EMVARIAS  |  Grupo EPM", F(20, "SemiBold"), GRIS, a, "rs")
+    pie = logo("epm.png", 46)
+    pegar(base, pie, W - 110 - pie.width / 2, H - 50, a)
+    pegar(base, logo("emvarias.png", 54), W - 110 - pie.width - 36 - logo("emvarias.png", 54).width / 2, H - 52, a)
 
 def check(d, cx, cy, r, a, color=VERDE, bg=FONDO):
     if a <= 0.01: return
@@ -150,8 +176,8 @@ def tarjeta(d, x, y, w, h, color, titulo, cuerpo, a, ft=34, fc=26, ancho_txt=Non
 
 # ---------------- ESCENAS ----------------
 def esc_portada(base, d, t, dur):
-    p = img("fondo_portada.png")
-    base.paste(p.convert("RGB"), (0, 0))
+    base.paste(fondo_portada(), (0, 0))
+    logos_portada(base, prog(t, 0.2, 1.0))
     a = prog(t, 0.4, 1.2)
     pegar(base, img("siam5_logo.png", alto=480), 480, 330, a, 0.8 + 0.2 * a)
     for i, (s, c) in enumerate([("Sistema Integrado de Aseo", TITULO),
@@ -164,13 +190,14 @@ def esc_portada(base, d, t, dur):
 def esc_compromiso(base, d, t, dur):
     encabezado(base, d, t, "Nuestro compromiso", "Cuidar la ciudad es un compromiso social")
     a = prog(t, 0.8, 1.2)
-    pegar(base, img("emvarias_60_anios.png", alto=560), 420, 600, a, 0.85 + 0.15 * a)
+    pegar(base, logo("emvarias.png", 190), 430, 520, a, 0.85 + 0.15 * a)
+    pegar(base, logo("epm.png", 150), 430, 780, prog(t, 1.4, 1.0), 0.85 + 0.15 * prog(t, 1.4, 1.0))
     items = [(NARANJA, "Medellín y sus 5 corregimientos", ["Un servicio de aseo que llega", "a cada rincón del territorio."]),
              (VERDE_OSC, "Un ambiente más sano", ["Gestión responsable de", "los residuos de la ciudad."]),
              (TITULO, "Un servicio confiable", ["Que la gente pueda contar", "con nosotros, todos los días."])]
     for i, (c, h, s) in enumerate(items):
         tarjeta(d, 820, 300 + i * 205, 960, 175, c, h, s, prog(t, 2.0 + i * 1.6, 0.8))
-    text(d, (W / 2, 990), "Para cumplirlo, necesitamos ver la operación completa.", F(34, "Bold"),
+    text(d, (W / 2, 950), "Para cumplirlo, necesitamos ver la operación completa.", F(34, "Bold"),
          NARANJA, prog(t, 9.5, 1.0), "mm")
 
 def esc_que_es(base, d, t, dur):
@@ -184,7 +211,7 @@ def esc_que_es(base, d, t, dur):
         rrect(d, [110, y, 820, y + 140], 20, fill=BLANCO, outline=c, width=3, a=b)
         text(d, (150, y + 32), h, F(38, "ExtraBold"), c, b, bg=BLANCO)
         text(d, (150, y + 88), s, F(27, "SemiBold"), TEXTO, b, bg=BLANCO)
-    text(d, (W / 2, 990), "De registrar lo que ocurre a comprender y gestionar lo que ocurre.",
+    text(d, (W / 2, 950), "De registrar lo que ocurre a comprender y gestionar lo que ocurre.",
          F(34, "Bold"), NARANJA, prog(t, 6.0, 1.0), "mm")
 
 def escena_captura(n, titulo, archivo, nombre, puntos, foco=(0.5, 0.2), zoom=(1.0, 1.1)):
@@ -319,10 +346,16 @@ def esc_cierre(base, d, t, dur):
         text(d, (1000, 330), "La operación de hoy,", F(56, "Bold"), TEXTO, prog(t, 1.0, 0.8), bg=BLANCO)
         text(d, (1000, 405), "preparada para la", F(56, "Bold"), TEXTO, prog(t, 1.3, 0.8), bg=BLANCO)
         text(d, (1000, 480), "ciudad de mañana.", F(56, "ExtraBold"), NARANJA, prog(t, 1.6, 0.8), bg=BLANCO)
-        pegar(base, img("emvarias_60_anios.png", alto=300), 1260, 780, prog(t, 2.6, 0.9))
+        b = prog(t, 2.6, 0.9)
+        pegar(base, logo("emvarias.png", 130), 1185, 780, b)
+        pegar(base, logo("epm.png", 112), 1560, 780, b)
         d.rectangle([0, H - 14, W, H], fill=NARANJA)
     else:
-        base.paste(img("fondo_gracias.png").convert("RGB"), (0, 0))
+        base.paste(fondo_portada(), (0, 0))
+        logos_portada(base, 1.0)
+        pegar(base, img("siam5_logo.png", alto=300), 330, 300)
+        d.text((560, 300), "¡Gracias!", font=F(170, "ExtraBold"), fill=NARANJA, anchor="lm")
+        d.text((110, 930), "Comprometidos con la ciudad", font=F(52, "Bold"), fill=BLANCO, anchor="ls")
         a = clamp((t - corte) / 0.6)
         if a < 1:
             blanco = Image.new("RGB", (W, H), BLANCO)
