@@ -13,8 +13,9 @@ import os
 
 # ---- COLORES CORPORATIVOS (ajustar con los HEX del manual de marca) ----
 def hexrgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-VERDE = hexrgb(os.environ.get("COLOR_PRIMARIO", "#00A651"))    # verde principal
-LIMA = hexrgb(os.environ.get("COLOR_SECUNDARIO", "#8DC63F"))   # verde claro de acento
+VERDE = hexrgb(os.environ.get("COLOR_PRIMARIO", "#007A33"))    # verde EPM
+LIMA = hexrgb(os.environ.get("COLOR_SECUNDARIO", "#94D60A"))   # verde lima Emvarias
+NARANJA = hexrgb(os.environ.get("COLOR_ACENTO", "#EB7B20"))    # naranja Emvarias
 BG = (8, 28, 22)
 BG2 = (12, 42, 33)
 
@@ -34,11 +35,15 @@ def logo(nombre, alto):
     return LOGOS[k]
 
 def pegar_logos(img, alto, cx, cy, a=1.0, sep=80):
-    """Pega emvarias.png y epm.png centrados en (cx, cy). Devuelve True si había logos."""
+    """Pega emvarias.png y epm.png sobre un panel blanco centrado en (cx, cy)."""
     ls = [l for l in (logo("emvarias.png", alto), logo("epm.png", alto)) if l is not None]
     if not ls or a <= 0:
         return bool(ls)
     total = sum(l.width for l in ls) + sep * (len(ls) - 1)
+    pad = int(alto * 0.35)
+    ImageDraw.Draw(img).rounded_rectangle(
+        [cx - total / 2 - pad, cy - alto / 2 - pad * 0.8, cx + total / 2 + pad, cy + alto / 2 + pad * 0.8],
+        int(alto * 0.3), fill=mix(BG, (255, 255, 255), a))
     x = int(cx - total / 2)
     for l in ls:
         m = l.split()[3].point(lambda v: int(v * a))
@@ -82,7 +87,7 @@ def fondo(d, t):
         d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(20, 60, 45), width=3)
 
 def chip(d, s, a):
-    text(d, (120, 90), s.upper(), F(26, "SemiBold"), LIMA, a)
+    text(d, (120, 90), s.upper(), F(26, "SemiBold"), NARANJA, a)
     d.rectangle([120, 130, 120 + int(80 * a), 134], fill=VERDE)
 
 def titulo(d, s, t, y=190, size=64, start=0.2):
@@ -104,7 +109,7 @@ def esc_intro(d, t, dur):
     d.rectangle([W / 2 - lw / 2, H / 2 + 70, W / 2 + lw / 2, H / 2 + 78], fill=VERDE)
     text(d, (W / 2, H / 2 + 150), "La nueva generación del sistema de Emvarias",
          F(48, "Medium"), GRIS, prog(t, 2.0, 1.0), "mm")
-    if not pegar_logos(d._image, 110, W / 2, H / 2 + 290, prog(t, 2.8, 1.0)):
+    if not pegar_logos(d._image, 100, W / 2, H / 2 + 290, prog(t, 2.8, 1.0)):
         text(d, (W / 2, H / 2 + 215), "Grupo EPM", F(36, "SemiBold"), LIMA, prog(t, 2.8, 1.0), "mm")
 
 def esc_compromiso(d, t, dur):
@@ -240,7 +245,7 @@ def esc_alineacion(d, t, dur):
     titulo(d, "El desarrollo, alineado con nuestro", t, size=58)
     titulo(d, "compromiso social", t, y=262, size=58, start=0.5)
     text(d, (420, 400), "SIAM5", F(34, "SemiBold"), LIMA, prog(t, 1.0, .6), "mm")
-    text(d, (1500, 400), "Emvarias · Grupo EPM", F(34, "SemiBold"), LIMA, prog(t, 1.0, .6), "mm")
+    text(d, (1500, 400), "Emvarias · Grupo EPM", F(34, "SemiBold"), NARANJA, prog(t, 1.0, .6), "mm")
     pares = [("Eficiencia", "Cuidado de los recursos públicos"),
              ("Trazabilidad", "Transparencia ante la ciudadanía"),
              ("Información confiable", "Mejor servicio de aseo"),
@@ -254,8 +259,8 @@ def esc_alineacion(d, t, dur):
         l = prog(t, st + 0.6, 0.8)
         if l > 0:
             xe = 740 + int(420 * l)
-            d.line([(740, y + 52), (xe, y + 52)], fill=LIMA, width=6)
-            d.ellipse([xe - 10, y + 42, xe + 10, y + 62], fill=LIMA)
+            d.line([(740, y + 52), (xe, y + 52)], fill=NARANJA, width=6)
+            d.ellipse([xe - 10, y + 42, xe + 10, y + 62], fill=NARANJA)
         b = prog(t, st + 1.2, 0.7)
         d.rounded_rectangle([1180, y, 1800, y + 105], 20, fill=mix(BG, VERDE, b))
         text(d, (1490, y + 52), der, F(33, "SemiBold"), BLANCO, b, "mm", bg=VERDE)
@@ -266,8 +271,8 @@ def esc_cierre(d, t, dur):
     text(d, (W / 2, H / 2 + 30), "Tecnología con propósito", F(64, "SemiBold"), LIMA, prog(t, 1.4, 0.9), "mm")
     lw = int(700 * prog(t, 2.2, 0.9))
     d.rectangle([W / 2 - lw / 2, H / 2 + 110, W / 2 + lw / 2, H / 2 + 116], fill=VERDE)
-    if pegar_logos(d._image, 130, W / 2, H / 2 + 230, prog(t, 3.0, 0.9), sep=120):
-        text(d, (W / 2, H / 2 + 360), "Comprometidos con la ciudad", F(38, "Regular"), GRIS, prog(t, 3.8, 0.9), "mm")
+    if pegar_logos(d._image, 110, W / 2, H / 2 + 230, prog(t, 3.0, 0.9), sep=100):
+        text(d, (W / 2, H / 2 + 380), "Comprometidos con la ciudad", F(38, "Regular"), GRIS, prog(t, 3.8, 0.9), "mm")
     else:
         text(d, (W / 2, H / 2 + 190), "Emvarias · Grupo EPM", F(52), BLANCO, prog(t, 3.0, 0.9), "mm")
         text(d, (W / 2, H / 2 + 260), "Comprometidos con la ciudad", F(38, "Regular"), GRIS, prog(t, 3.8, 0.9), "mm")
@@ -292,9 +297,9 @@ def main():
             fondo(d, t0 + t)
             fn(d, t, dur)
             if fn not in (esc_intro, esc_cierre):
-                ls = [l for l in (logo("emvarias.png", 60), logo("epm.png", 60)) if l]
-                pegar_logos(img, 60, W - 120 - (sum(l.width for l in ls) + 40 * (len(ls) - 1)) / 2,
-                            110, 0.9, sep=40)
+                ls = [l for l in (logo("emvarias.png", 54), logo("epm.png", 54)) if l]
+                pegar_logos(img, 54, W - 140 - (sum(l.width for l in ls) + 36 * (len(ls) - 1)) / 2,
+                            110, 1.0, sep=36)
             # barra de progreso
             d.rectangle([0, H - 8, int(W * (t0 + t) / total), H], fill=VERDE)
             # fundido entre escenas

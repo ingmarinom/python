@@ -59,6 +59,6 @@ Haga una pausa breve en cada `/`. Los tiempos coinciden con el vídeo; si termin
 
 ## Logos y colores corporativos
 
-- Coloque los logos oficiales en PNG con fondo transparente en `logos/emvarias.png` y `logos/epm.png`. Aparecen automáticamente en la apertura, en la esquina superior derecha de cada escena y en el cierre.
-- Colores: el vídeo usa por defecto un verde `#00A651` y un verde claro `#8DC63F`. Para usar los HEX exactos del manual de marca:
-  `COLOR_PRIMARIO="#XXXXXX" COLOR_SECUNDARIO="#XXXXXX" python3 generar_video.py`
+- Logos en `logos/emvarias.png` y `logos/epm.png` (el de EPM se convirtió a fondo transparente). Se muestran sobre un panel blanco en la apertura, en la esquina superior derecha de cada escena y en el cierre.
+- Paleta tomada de los logos: verde EPM `#007A33`, verde lima Emvarias `#94D60A` y naranja Emvarias `#EB7B20`. Para ajustarla al manual de marca:
+  `COLOR_PRIMARIO="#XXXXXX" COLOR_SECUNDARIO="#XXXXXX" COLOR_ACENTO="#XXXXXX" python3 generar_video.py`
